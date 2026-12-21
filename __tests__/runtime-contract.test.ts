@@ -24,19 +24,19 @@ function expectExactInstallCommand(nixpacks: string): void {
 }
 
 describe('deployment runtime contract', () => {
-  it('keeps the local, package, and Nixpacks Node majors aligned on 24', () => {
+  it('keeps the local, package, and Nixpacks Node majors aligned on 26', () => {
     const nvmVersion = readFileSync(join(root, '.nvmrc'), 'utf8').trim();
     const packageManifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
       engines?: { node?: string };
     };
     const nixpacks = readFileSync(join(root, 'nixpacks.toml'), 'utf8');
 
-    expect(nvmVersion).toMatch(/^24\./);
-    expect(packageManifest.engines?.node).toBe('>=24.19.0 <25');
-    expect(nixpacks).toContain('"nodejs_24"');
+    expect(nvmVersion).toMatch(/^26\./);
+    expect(packageManifest.engines?.node).toBe('>=26.7.0 <27');
+    expect(nixpacks).toContain('"nodejs_26"');
     expect(nixpacks).toContain('nixpkgsArchive = "9259541b1652dae633707ff840858fd397df66bc"');
     expectExactInstallCommand(nixpacks);
-    expect(nixpacks).not.toMatch(/"nodejs_(?:1[0-9]|2[0-35-9])"/);
+    expect(nixpacks).not.toMatch(/"nodejs_(?:1[0-9]|2[0-57-9])"/);
   });
 
   it('rejects a skip-download claim that exists only in a comment', () => {
