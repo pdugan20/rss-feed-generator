@@ -196,6 +196,25 @@ type RenovateConfig = {
 
 const unsafeUpdateTypes = ['digest', 'pin', 'pinDigest', 'lockFileMaintenance'];
 
+const manualPackageGates: RenovateRule[] = [
+  {
+    description: 'Packages with platform-specific lockfile entries require manual review',
+    matchManagers: ['npm'],
+    matchPackageNames: ['jest', 'tsx'],
+    matchUpdateTypes: ['patch', 'minor'],
+    groupName: 'native lockfile packages',
+    dependencyDashboardApproval: true,
+    automerge: false,
+  },
+  {
+    description: 'Security-sensitive packages require manual review',
+    matchManagers: ['npm'],
+    matchPackageNames: ['@fastify/cors'],
+    dependencyDashboardApproval: true,
+    automerge: false,
+  },
+];
+
 function expectActiveRenovateOwnershipPolicy(config: RenovateConfig): void {
   expect(config.enabled).toBe(true);
   expect(config.enabledManagers).toEqual(['npm', 'github-actions']);
@@ -251,6 +270,13 @@ function expectActiveRenovateOwnershipPolicy(config: RenovateConfig): void {
     expect(
       rule.matchUpdateTypes?.every((updateType) => ['patch', 'minor'].includes(updateType))
     ).toBe(true);
+  }
+
+  const lastAutomergeIndex = rules.map((rule) => rule.automerge).lastIndexOf(true);
+  for (const gate of manualPackageGates) {
+    const index = rules.findIndex((rule) => rule.description === gate.description);
+    expect(rules[index]).toEqual(gate);
+    expect(index).toBeGreaterThan(lastAutomergeIndex);
   }
 
   const terminalGate = rules.at(-1);
@@ -461,6 +487,14 @@ describe('repository automation policy', () => {
     const runtime = shortenedAge.packageRules?.find((rule) => rule.automerge === true);
     if (runtime) runtime.minimumReleaseAge = '1 day';
     expect(() => expectActiveRenovateOwnershipPolicy(shortenedAge)).toThrow();
+
+    for (const { description } of manualPackageGates) {
+      const ungated = structuredClone(baseline);
+      ungated.packageRules = ungated.packageRules?.filter(
+        (rule) => rule.description !== description
+      );
+      expect(() => expectActiveRenovateOwnershipPolicy(ungated)).toThrow();
+    }
 
     const unstable = structuredClone(baseline);
     unstable.ignoreUnstable = false;
