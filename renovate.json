@@ -68,6 +68,22 @@
       "automerge": false
     },
     {
+      "description": "Packages with platform-specific lockfile entries or downloads require manual review",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["jest", "puppeteer", "tsx"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "native lockfile packages",
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Security-sensitive packages require manual review",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@fastify/cors", "fastify"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
       "description": "GitHub Actions updates require fixture-aware review",
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["patch", "minor"],
