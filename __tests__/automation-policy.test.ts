@@ -10,6 +10,7 @@ const autoMergePilotWorkflow = join(workflowsDirectory, 'dependabot-automerge-pi
 const circuitBreakerWorkflow = join(workflowsDirectory, 'dependabot-automerge-circuit-breaker.yml');
 const ciWorkflow = join(workflowsDirectory, 'ci.yml');
 const prLintWorkflow = join(workflowsDirectory, 'pr-lint.yml');
+const scheduleWatchWorkflow = join(workflowsDirectory, 'schedule-watch.yml');
 const dependabotConfig = join(root, '.github', 'dependabot.yml');
 const renovateConfig = join(root, 'renovate.json');
 const packageManifest = join(root, 'package.json');
@@ -120,6 +121,22 @@ function validateWorkflowValue(
 function validateWorkflowAutomationPolicy(contents: string): void {
   const workflow = parse(contents) as Workflow;
   validateWorkflowValue(workflow);
+}
+
+// The schedule watch keeps one issue per failing scheduled workflow, so its
+// single job may write issues. Everything else in it must stay read-only, and
+// no other workflow gets this exception.
+function reviewedWorkflow(path: string): Workflow {
+  const workflow = parse(read(path)) as Workflow;
+  if (path !== scheduleWatchWorkflow) return workflow;
+  expect(workflow.permissions).toEqual({ contents: 'read' });
+  expect(Object.keys(workflow.jobs ?? {})).toEqual(['watch']);
+  const watch = workflow.jobs?.watch;
+  expect(watch?.permissions).toEqual({ actions: 'read', contents: 'read', issues: 'write' });
+  return {
+    ...workflow,
+    jobs: { watch: { ...watch, permissions: { actions: 'read', contents: 'read' } } },
+  };
 }
 
 function hasWritePermission(value: unknown, inPermissions = false): boolean {
@@ -303,7 +320,7 @@ describe('repository automation policy', () => {
 
       expect(contents).not.toMatch(/gh\s+pr\s+merge/);
       expect(contents).not.toMatch(/@latest\b/);
-      validateWorkflowAutomationPolicy(contents);
+      validateWorkflowValue(reviewedWorkflow(workflow));
     }
   });
 
@@ -311,7 +328,7 @@ describe('repository automation policy', () => {
     expect(existsSync(autoMergeWorkflow)).toBe(false);
     expect(existsSync(autoMergePilotWorkflow)).toBe(false);
     expect(existsSync(circuitBreakerWorkflow)).toBe(false);
-    expect(trackedWorkflowFiles().some((path) => hasWritePermission(parse(read(path))))).toBe(
+    expect(trackedWorkflowFiles().some((path) => hasWritePermission(reviewedWorkflow(path)))).toBe(
       false
     );
   });
