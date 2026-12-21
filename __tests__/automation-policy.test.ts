@@ -198,9 +198,10 @@ const unsafeUpdateTypes = ['digest', 'pin', 'pinDigest', 'lockFileMaintenance'];
 
 const manualPackageGates: RenovateRule[] = [
   {
-    description: 'Packages with platform-specific lockfile entries require manual review',
+    description:
+      'Packages with platform-specific lockfile entries or downloads require manual review',
     matchManagers: ['npm'],
-    matchPackageNames: ['jest', 'tsx'],
+    matchPackageNames: ['jest', 'puppeteer', 'tsx'],
     matchUpdateTypes: ['patch', 'minor'],
     groupName: 'native lockfile packages',
     dependencyDashboardApproval: true,
@@ -209,7 +210,7 @@ const manualPackageGates: RenovateRule[] = [
   {
     description: 'Security-sensitive packages require manual review',
     matchManagers: ['npm'],
-    matchPackageNames: ['@fastify/cors'],
+    matchPackageNames: ['@fastify/cors', 'fastify'],
     dependencyDashboardApproval: true,
     automerge: false,
   },
