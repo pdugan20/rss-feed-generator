@@ -70,7 +70,7 @@ const config: Linter.Config[] = [
         afterAll: 'readonly',
         beforeEach: 'readonly',
         afterEach: 'readonly',
-        jest: 'readonly',
+        vi: 'readonly',
       },
     },
   },

@@ -1,9 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 
-// Set DATA_DIR before importing feed-store so it uses our test directory
-const TEST_DATA_DIR = path.join(__dirname, '..', '..', 'data-test-feed-store');
-process.env.DATA_DIR = TEST_DATA_DIR;
+// Imports run first, so DATA_DIR has to be set in a hoisted block for the store to use it
+const TEST_DATA_DIR = vi.hoisted(() => {
+  const directory = `${process.cwd()}/data-test-feed-store`;
+  process.env.DATA_DIR = directory;
+  return directory;
+});
 
 import feedStore from '../../lib/feed-store';
 import type { GeneratedFeeds } from '../../lib/types';

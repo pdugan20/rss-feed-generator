@@ -184,4 +184,4 @@ const apPhotosFetcher: ApiFetcher = {
   pageTitle: 'AP Photos - Lindsey Wasson - Seattle Mariners',
 };
 
-export = apPhotosFetcher;
+export default apPhotosFetcher;

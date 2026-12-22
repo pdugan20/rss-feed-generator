@@ -1,9 +1,9 @@
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
 import { gzipSync, brotliCompressSync, deflateSync } from 'node:zlib';
-jest.mock('node:dns/promises', () => ({ lookup: jest.fn() }));
-jest.mock('node:http', () => ({ request: jest.fn() }));
-jest.mock('node:https', () => ({ request: jest.fn() }));
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn() }));
+vi.mock('node:http', () => ({ request: vi.fn() }));
+vi.mock('node:https', () => ({ request: vi.fn() }));
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import {
@@ -12,15 +12,15 @@ import {
   isPublicAddress,
   endToEndHeaders,
 } from '../../lib/public-request';
-const dns = jest.mocked(lookup);
-const connect = jest.mocked(request);
+const dns = vi.mocked(lookup);
+const connect = vi.mocked(request);
 function reply(status = 200, body: string | Buffer = 'ok', headers = {}, after?: () => void) {
   connect.mockImplementationOnce(((
     _url: URL,
     options: { signal: AbortSignal },
     callback: (res: unknown) => void
   ) => {
-    const req = Object.assign(new EventEmitter(), { end: jest.fn() });
+    const req = Object.assign(new EventEmitter(), { end: vi.fn() });
     queueMicrotask(() => {
       const res = Object.assign(Readable.from([Buffer.from(body)]), {
         statusCode: status,
@@ -87,7 +87,7 @@ it('pins the validated lookup into the actual request while retaining the hostna
   ];
   expect(url.hostname).toBe('example.com');
   expect(options.agent).toBe(false);
-  const done = jest.fn();
+  const done = vi.fn();
   options.lookup('example.com', { all: true }, done);
   expect(done).toHaveBeenCalledWith(null, [{ address: '93.184.216.34', family: 4 }]);
   expect(dns).toHaveBeenCalledTimes(1);

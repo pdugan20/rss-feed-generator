@@ -1,45 +1,48 @@
 import { enrichArticles } from '../../lib/enricher';
 import type { Article } from '../../lib/types';
 
-jest.mock('../../lib/scraper', () => ({
-  loadHtml: jest
-    .fn()
-    .mockResolvedValue('<html><meta name="description" content="Enriched description"></html>'),
-  close: jest.fn(),
+vi.mock('../../lib/scraper', () => ({
+  default: {
+    loadHtml: vi
+      .fn()
+      .mockResolvedValue('<html><meta name="description" content="Enriched description"></html>'),
+    close: vi.fn(),
+  },
 }));
 
-jest.mock('../../lib/article-store', () => {
+vi.mock('../../lib/article-store', () => {
   const store: Record<string, { description: string; readingTime?: number }> = {};
   return {
-    __esModule: false,
-    getDescription: jest.fn((url: string) => store[url]?.description),
-    getReadingTime: jest.fn((url: string) => store[url]?.readingTime),
-    hasDescription: jest.fn((url: string) => url in store && store[url].description.length > 0),
-    setDescription: jest.fn((url: string, desc: string) => {
-      store[url] = { ...store[url], description: desc };
-    }),
-    setArticleData: jest.fn((url: string, data: { description: string; readingTime?: number }) => {
-      store[url] = { description: data.description, readingTime: data.readingTime };
-    }),
-    save: jest.fn(),
-    reset: jest.fn(() => {
-      for (const key of Object.keys(store)) {
-        delete store[key];
-      }
-    }),
+    default: {
+      getDescription: vi.fn((url: string) => store[url]?.description),
+      getReadingTime: vi.fn((url: string) => store[url]?.readingTime),
+      hasDescription: vi.fn((url: string) => url in store && store[url].description.length > 0),
+      setDescription: vi.fn((url: string, desc: string) => {
+        store[url] = { ...store[url], description: desc };
+      }),
+      setArticleData: vi.fn((url: string, data: { description: string; readingTime?: number }) => {
+        store[url] = { description: data.description, readingTime: data.readingTime };
+      }),
+      save: vi.fn(),
+      reset: vi.fn(() => {
+        for (const key of Object.keys(store)) {
+          delete store[key];
+        }
+      }),
+    },
   };
 });
 
-jest.mock('../../lib/extract', () => ({
-  getExtractor: jest.fn(),
+vi.mock('../../lib/extract', () => ({
+  getExtractor: vi.fn(),
 }));
 
 import scraper from '../../lib/scraper';
 import articleStore from '../../lib/article-store';
 import { getExtractor } from '../../lib/extract';
 
-const mockedGetExtractor = jest.mocked(getExtractor);
-const mockedArticleStore = jest.mocked(articleStore);
+const mockedGetExtractor = vi.mocked(getExtractor);
+const mockedArticleStore = vi.mocked(articleStore);
 
 function makeArticle(overrides: Partial<Article> = {}): Article {
   return {
@@ -54,14 +57,14 @@ function makeArticle(overrides: Partial<Article> = {}): Article {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockedArticleStore.reset();
 });
 
 describe('enricher', () => {
   test('skips enrichment when extractor has no enrichArticle', async () => {
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
+      extract: vi.fn().mockReturnValue([]),
     });
 
     const articles = [makeArticle()];
@@ -73,8 +76,8 @@ describe('enricher', () => {
 
   test('applies cached description and readingTime from store', async () => {
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
-      enrichArticle: jest.fn(),
+      extract: vi.fn().mockReturnValue([]),
+      enrichArticle: vi.fn(),
     });
 
     // Pre-populate the store with both description and readingTime
@@ -94,9 +97,9 @@ describe('enricher', () => {
   });
 
   test('enriches articles without cached descriptions', async () => {
-    const enrichArticle = jest.fn().mockReturnValue({ description: 'From page' });
+    const enrichArticle = vi.fn().mockReturnValue({ description: 'From page' });
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
+      extract: vi.fn().mockReturnValue([]),
       enrichArticle,
     });
 
@@ -117,8 +120,8 @@ describe('enricher', () => {
 
   test('does not overwrite existing description', async () => {
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
-      enrichArticle: jest.fn().mockReturnValue({ description: 'New desc' }),
+      extract: vi.fn().mockReturnValue([]),
+      enrichArticle: vi.fn().mockReturnValue({ description: 'New desc' }),
     });
 
     const articles = [
@@ -131,11 +134,11 @@ describe('enricher', () => {
   });
 
   test('handles scraping errors gracefully per-article', async () => {
-    jest.mocked(scraper.loadHtml).mockRejectedValueOnce(new Error('Page creation failed'));
+    vi.mocked(scraper.loadHtml).mockRejectedValueOnce(new Error('Page creation failed'));
 
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
-      enrichArticle: jest.fn(),
+      extract: vi.fn().mockReturnValue([]),
+      enrichArticle: vi.fn(),
     });
 
     const articles = [makeArticle({ link: 'https://example.com/fail' })];
@@ -146,9 +149,9 @@ describe('enricher', () => {
   });
 
   test('applies readingTime from enrichment to article', async () => {
-    const enrichArticle = jest.fn().mockReturnValue({ description: 'From page', readingTime: 5 });
+    const enrichArticle = vi.fn().mockReturnValue({ description: 'From page', readingTime: 5 });
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
+      extract: vi.fn().mockReturnValue([]),
       enrichArticle,
     });
 
@@ -166,8 +169,8 @@ describe('enricher', () => {
 
   test('applies cached readingTime from store', async () => {
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
-      enrichArticle: jest.fn(),
+      extract: vi.fn().mockReturnValue([]),
+      enrichArticle: vi.fn(),
     });
 
     // Pre-populate the store with description and readingTime
@@ -191,8 +194,8 @@ describe('enricher', () => {
 
   test('does not save when no articles were enriched', async () => {
     mockedGetExtractor.mockReturnValue({
-      extract: jest.fn().mockReturnValue([]),
-      enrichArticle: jest.fn(),
+      extract: vi.fn().mockReturnValue([]),
+      enrichArticle: vi.fn(),
     });
 
     // All articles already fully cached (description + readingTime)

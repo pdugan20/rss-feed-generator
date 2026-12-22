@@ -2,7 +2,7 @@ import feedGenerator from '../../lib/feed-generator';
 import type { Article } from '../../lib/types';
 
 // Mock the ESM-only feed package
-jest.mock('feed', () => {
+vi.mock('feed', () => {
   class MockFeed {
     options: Record<string, unknown>;
     items: Record<string, unknown>[];

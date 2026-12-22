@@ -1,16 +1,24 @@
 import type { CheerioAPI } from 'cheerio';
+import * as anthropic from './extractors/anthropic';
+import * as anthropicNews from './extractors/anthropic-news';
+import * as apPhotos from './extractors/ap-photos';
+import * as claudeBlog from './extractors/claude-blog';
+import * as generic from './extractors/generic';
+import * as hackernewsTop from './extractors/hackernews-top';
+import * as redTeam from './extractors/red-team';
+import * as seattleTimes from './extractors/seattle-times';
 import { getExtractorName } from './feeds';
 import type { Article, Extractor } from './types';
 
 const extractors: Record<string, Extractor> = {
-  'seattle-times': require('./extractors/seattle-times'),
-  anthropic: require('./extractors/anthropic'),
-  'anthropic-news': require('./extractors/anthropic-news'),
-  'claude-blog': require('./extractors/claude-blog'),
-  'ap-photos': require('./extractors/ap-photos'),
-  'hackernews-top': require('./extractors/hackernews-top'),
-  'red-team': require('./extractors/red-team'),
-  generic: require('./extractors/generic'),
+  'seattle-times': seattleTimes,
+  anthropic,
+  'anthropic-news': anthropicNews,
+  'claude-blog': claudeBlog,
+  'ap-photos': apPhotos,
+  'hackernews-top': hackernewsTop,
+  'red-team': redTeam,
+  generic,
 };
 
 function getExtractor(url: string): Extractor {

@@ -11,4 +11,4 @@ cache.on('expired', (key: string, _value: unknown) => {
   console.log(`Cache expired for key: ${key}`);
 });
 
-export = cache;
+export default cache;

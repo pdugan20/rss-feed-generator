@@ -1,13 +1,15 @@
-jest.mock('../../lib/public-request', () => ({
-  ...jest.requireActual('../../lib/public-request'),
-  fetchPublicJson: jest.fn(),
+vi.mock('../../lib/public-request', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchPublicJson: vi.fn(),
 }));
-jest.mock('../../lib/article-store', () => ({
-  getPubDate: jest.fn().mockReturnValue(null),
-  getDescription: jest.fn().mockReturnValue(''),
-  getReadingTime: jest.fn().mockReturnValue(undefined),
-  setArticleData: jest.fn(),
-  save: jest.fn(),
+vi.mock('../../lib/article-store', () => ({
+  default: {
+    getPubDate: vi.fn().mockReturnValue(null),
+    getDescription: vi.fn().mockReturnValue(''),
+    getReadingTime: vi.fn().mockReturnValue(undefined),
+    setArticleData: vi.fn(),
+    save: vi.fn(),
+  },
 }));
 
 import { fetchPublicJson } from '../../lib/public-request';
@@ -20,7 +22,7 @@ const PAGE = `<html><head><title>Mariners | The Seattle Times</title></head><bod
 </body></html>`;
 
 function respond(status: number, body = PAGE) {
-  jest.mocked(fetchPublicJson).mockResolvedValue({
+  vi.mocked(fetchPublicJson).mockResolvedValue({
     ok: status >= 200 && status < 300,
     status,
     json: async () => ({}),
@@ -33,16 +35,13 @@ afterAll(() => scraper.close());
 describe('html render mode', () => {
   test('parses the server-rendered page without a browser', async () => {
     respond(200);
-    const launch = jest.spyOn(
-      scraper as unknown as { loadHtml: () => Promise<string> },
-      'loadHtml'
-    );
+    const launch = vi.spyOn(scraper as unknown as { loadHtml: () => Promise<string> }, 'loadHtml');
 
     const { pageTitle } = await scraper.scrapeArticles(MARINERS_URL);
 
     expect(pageTitle).toBe('Mariners | The Seattle Times');
     expect(launch).not.toHaveBeenCalled();
-    const [url, options] = jest.mocked(fetchPublicJson).mock.calls[0];
+    const [url, options] = vi.mocked(fetchPublicJson).mock.calls[0];
     expect(url).toBe(MARINERS_URL);
     expect(options?.headers?.['User-Agent']).toMatch(/Mozilla/);
   });

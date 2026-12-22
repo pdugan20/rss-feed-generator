@@ -182,4 +182,4 @@ class FeedGenerator {
   }
 }
 
-export = new FeedGenerator();
+export default new FeedGenerator();
