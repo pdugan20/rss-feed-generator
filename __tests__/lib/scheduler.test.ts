@@ -5,29 +5,29 @@ import { feedUrls } from '../../lib/feeds';
 import * as articleSource from '../../lib/article-source';
 import scheduler from '../../lib/scheduler';
 
-jest.mock('../../lib/article-source');
-jest.mock('../../lib/cache');
-jest.mock('../../lib/feed-generator');
-jest.mock('../../lib/feed-store');
-jest.mock('../../lib/feed-health', () => ({
-  ...jest.requireActual('../../lib/feed-health'),
+vi.mock('../../lib/article-source');
+vi.mock('../../lib/cache');
+vi.mock('../../lib/feed-generator');
+vi.mock('../../lib/feed-store');
+vi.mock('../../lib/feed-health', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   feedHealth: {
-    get: jest.fn().mockReturnValue(null),
-    recordSuccess: jest.fn(),
-    recordFailure: jest.fn(),
+    get: vi.fn().mockReturnValue(null),
+    recordSuccess: vi.fn(),
+    recordFailure: vi.fn(),
   },
 }));
-jest.mock('../../lib/enricher', () => ({
-  enrichArticles: jest.fn().mockResolvedValue(undefined),
+vi.mock('../../lib/enricher', () => ({
+  enrichArticles: vi.fn().mockResolvedValue(undefined),
 }));
 
-const mockedArticleSource = jest.mocked(articleSource);
-const mockedCache = jest.mocked(cache);
-const mockedFeedGenerator = jest.mocked(feedGenerator);
-const mockedFeedStore = jest.mocked(feedStore);
+const mockedArticleSource = vi.mocked(articleSource);
+const mockedCache = vi.mocked(cache);
+const mockedFeedGenerator = vi.mocked(feedGenerator);
+const mockedFeedStore = vi.mocked(feedStore);
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe('Scheduler', () => {

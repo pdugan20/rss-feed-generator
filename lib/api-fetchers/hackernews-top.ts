@@ -107,4 +107,4 @@ const hackernewsTopFetcher: ApiFetcher = {
   pageTitle: 'Hacker News — Top Stories of Yesterday',
 };
 
-export = hackernewsTopFetcher;
+export default hackernewsTopFetcher;

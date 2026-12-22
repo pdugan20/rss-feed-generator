@@ -111,4 +111,4 @@ class ArticleStore {
   }
 }
 
-export = new ArticleStore();
+export default new ArticleStore();

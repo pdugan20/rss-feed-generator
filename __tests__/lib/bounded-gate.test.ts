@@ -11,7 +11,7 @@ it('caps running and queued work, and removes aborted waiters', async () => {
         finish = resolve;
       })
   );
-  const work = jest.fn(async () => {});
+  const work = vi.fn(async () => {});
   const queued = gate.run(ctrl.signal, work);
   await expect(gate.run(live.signal, work)).rejects.toThrow(/full/);
   ctrl.abort(new Error('cancelled'));

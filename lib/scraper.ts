@@ -379,4 +379,4 @@ class Scraper {
   }
 }
 
-export = new Scraper();
+export default new Scraper();

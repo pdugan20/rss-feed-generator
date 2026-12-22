@@ -50,4 +50,4 @@ class Scheduler {
   }
 }
 
-export = new Scheduler();
+export default new Scheduler();

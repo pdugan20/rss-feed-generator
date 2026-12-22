@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 const fixture = { cert: Buffer.alloc(0), httpPort: 0, httpsPort: 0 };
-jest.mock('node:net', () => ({
-  ...jest.requireActual('node:net'),
+vi.mock('node:net', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   BlockList: class {
     addSubnet() {}
     check() {
@@ -17,21 +17,25 @@ jest.mock('node:net', () => ({
     }
   },
 }));
-jest.mock('node:dns/promises', () => ({
+vi.mock('node:dns/promises', () => ({
   lookup: async () => [{ address: '127.0.0.1', family: 4 }],
 }));
-jest.mock('node:https', () => ({
-  ...jest.requireActual('node:https'),
-  request: (url: URL, options: RequestOptions, callback: (res: IncomingMessage) => void) =>
-    jest
-      .requireActual('node:https')
-      .request(url, { ...options, port: fixture.httpsPort, ca: fixture.cert }, callback),
-}));
-jest.mock('node:http', () => ({
-  ...jest.requireActual('node:http'),
-  request: (url: URL, options: RequestOptions, callback: (res: IncomingMessage) => void) =>
-    jest.requireActual('node:http').request(url, { ...options, port: fixture.httpPort }, callback),
-}));
+vi.mock('node:https', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:https')>();
+  return {
+    ...actual,
+    request: (url: URL, options: RequestOptions, callback: (res: IncomingMessage) => void) =>
+      actual.request(url, { ...options, port: fixture.httpsPort, ca: fixture.cert }, callback),
+  };
+});
+vi.mock('node:http', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:http')>();
+  return {
+    ...actual,
+    request: (url: URL, options: RequestOptions, callback: (res: IncomingMessage) => void) =>
+      actual.request(url, { ...options, port: fixture.httpPort }, callback),
+  };
+});
 import { requestPublic, fetchPublicJson } from '../../lib/public-request';
 let directory: string;
 let key: Buffer;

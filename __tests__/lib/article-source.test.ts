@@ -1,5 +1,5 @@
-jest.mock('../../lib/scraper', () => ({ scrapeArticles: jest.fn() }));
-jest.mock('../../lib/api-fetchers', () => ({ getApiFetcher: jest.fn() }));
+vi.mock('../../lib/scraper', () => ({ default: { scrapeArticles: vi.fn() } }));
+vi.mock('../../lib/api-fetchers', () => ({ getApiFetcher: vi.fn() }));
 import { fetchArticles } from '../../lib/article-source';
 import scraper from '../../lib/scraper';
 import { getApiFetcher } from '../../lib/api-fetchers';

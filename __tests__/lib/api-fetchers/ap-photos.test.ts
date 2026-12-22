@@ -1,6 +1,6 @@
-jest.mock('../../../lib/public-request', () => ({ fetchPublicJson: jest.fn() }));
+vi.mock('../../../lib/public-request', () => ({ fetchPublicJson: vi.fn() }));
 import { fetchPublicJson } from '../../../lib/public-request';
-import type { ApiFetcher } from '../../../lib/types';
+import fetcher from '../../../lib/api-fetchers/ap-photos';
 
 const MARINERS_HIT = {
   _source: {
@@ -35,7 +35,7 @@ const OPPOSING_TEAM_HIT = {
 };
 
 function mockFetchResponse(hits: unknown[], status = 200) {
-  return jest.fn().mockResolvedValue({
+  return vi.fn().mockResolvedValue({
     ok: status >= 200 && status < 300,
     status,
     statusText: status === 200 ? 'OK' : 'Internal Server Error',
@@ -44,26 +44,23 @@ function mockFetchResponse(hits: unknown[], status = 200) {
 }
 
 describe('ap-photos API fetcher', () => {
-  let fetcher: ApiFetcher;
-
   beforeEach(() => {
-    jest.clearAllMocks();
-    fetcher = require('../../../lib/api-fetchers/ap-photos');
+    vi.clearAllMocks();
   });
 
   afterEach(() => {});
 
   test('filters to only Mariners photos', async () => {
-    jest
-      .mocked(fetchPublicJson)
-      .mockImplementation(mockFetchResponse([MARINERS_HIT, OPPOSING_TEAM_HIT]));
+    vi.mocked(fetchPublicJson).mockImplementation(
+      mockFetchResponse([MARINERS_HIT, OPPOSING_TEAM_HIT])
+    );
     const articles = await fetcher.fetch();
     expect(articles).toHaveLength(1);
     expect(articles[0].guid).toBe('ap-photo-abc123');
   });
 
   test('maps fields correctly', async () => {
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([MARINERS_HIT]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([MARINERS_HIT]));
     const articles = await fetcher.fetch();
     const article = articles[0];
 
@@ -87,7 +84,7 @@ describe('ap-photos API fetcher', () => {
     const noRenditionsHit = {
       _source: { ...MARINERS_HIT._source, itemid: 'norend', renditions: undefined },
     };
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([noRenditionsHit]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([noRenditionsHit]));
     const articles = await fetcher.fetch();
     expect(articles[0].imageWidth).toBeUndefined();
     expect(articles[0].imageHeight).toBeUndefined();
@@ -95,7 +92,7 @@ describe('ap-photos API fetcher', () => {
   });
 
   test('strips HTML from captions', async () => {
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([MARINERS_HIT]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([MARINERS_HIT]));
     const articles = await fetcher.fetch();
     expect(articles[0].description).not.toContain('<p>');
     expect(articles[0].description).not.toContain('</p>');
@@ -111,27 +108,27 @@ describe('ap-photos API fetcher', () => {
         },
       },
     };
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([longCaptionHit]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([longCaptionHit]));
     const articles = await fetcher.fetch();
     expect(articles[0].description.length).toBeLessThanOrEqual(500);
   });
 
   test('throws on API error so feed health records the cause', async () => {
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([], 403));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([], 403));
     await expect(fetcher.fetch()).rejects.toThrow('AP Photos API returned 403');
   });
 
   test('queries the anonymous search endpoint with a User-Agent', async () => {
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([]));
     await fetcher.fetch();
-    const [url, options] = jest.mocked(fetchPublicJson).mock.calls[0];
+    const [url, options] = vi.mocked(fetchPublicJson).mock.calls[0];
     expect(url).toBe('https://api.newsroom.ap.org/v1/nrsearch/anonymous/search');
     expect(options?.headers?.['User-Agent']).toBeTruthy();
     expect(JSON.parse(String(options?.body)).Query).toBe('Lindsey Wasson Seattle Mariners');
   });
 
   test('returns empty array when no hits', async () => {
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([]));
     const articles = await fetcher.fetch();
     expect(articles).toEqual([]);
   });
@@ -147,7 +144,7 @@ describe('ap-photos API fetcher', () => {
         caption: { nitf: '<p>Seattle Mariners photo.</p>' },
       },
     };
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([minimalHit]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([minimalHit]));
     const articles = await fetcher.fetch();
     expect(articles).toHaveLength(1);
     expect(articles[0].title).toBe('AP Photo'); // no date, no opponent — raw fallback
@@ -158,7 +155,7 @@ describe('ap-photos API fetcher', () => {
   });
 
   test('builds title with date + opponent + person for game photos', async () => {
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([MARINERS_HIT]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([MARINERS_HIT]));
     const articles = await fetcher.fetch();
     expect(articles[0].title).toBe('Apr 1 vs Yankees — Luis Castillo');
   });
@@ -171,7 +168,7 @@ describe('ap-photos API fetcher', () => {
         persons: [],
       },
     };
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([noPersonsHit]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([noPersonsHit]));
     const articles = await fetcher.fetch();
     expect(articles[0].title).toBe('Apr 1 vs Yankees');
   });
@@ -185,7 +182,7 @@ describe('ap-photos API fetcher', () => {
         persons: [],
       },
     };
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([nonGameHit]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([nonGameHit]));
     const articles = await fetcher.fetch();
     expect(articles[0].title).toBe('Apr 1: Mariners Spring Training');
   });
@@ -199,7 +196,7 @@ describe('ap-photos API fetcher', () => {
         persons: [{ name: 'Julio Rodriguez' }],
       },
     };
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([awayHit]));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse([awayHit]));
     const articles = await fetcher.fetch();
     expect(articles[0].title).toBe('Apr 1 vs Angels — Julio Rodriguez');
   });
@@ -211,7 +208,7 @@ describe('ap-photos API fetcher', () => {
         itemid: `item-${i}`,
       },
     }));
-    jest.mocked(fetchPublicJson).mockImplementation(mockFetchResponse(hits));
+    vi.mocked(fetchPublicJson).mockImplementation(mockFetchResponse(hits));
     const articles = await fetcher.fetch();
     expect(articles).toHaveLength(30);
   });

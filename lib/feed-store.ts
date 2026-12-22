@@ -90,4 +90,4 @@ class FeedStore {
   }
 }
 
-export = new FeedStore();
+export default new FeedStore();

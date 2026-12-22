@@ -27,8 +27,10 @@ npm run lint             # Run ESLint
 npm run lint:fix         # Auto-fix lint issues
 npm run format           # Format code with Prettier
 npm run format:check     # Check formatting without changes
-npm run typecheck        # Type check without emitting (tsc --noEmit)
+npm run typecheck        # Type check the app and tests without emitting
 ```
+
+The `typescript7` package is TypeScript 7, which builds and type checks the project. `typescript` stays on 6 for typescript-eslint, so use the npm scripts to compile.
 
 ## Project Structure
 
@@ -58,7 +60,7 @@ lib/
 └── scheduler.ts          # Scheduled feed refresh
 
 server.ts                 # Fastify server entry point
-__tests__/                # Jest test suite
+__tests__/                # Vitest test suite
 scripts/                  # Deploy verification scripts
 ```
 

@@ -201,7 +201,7 @@ const manualPackageGates: RenovateRule[] = [
     description:
       'Packages with platform-specific lockfile entries or downloads require manual review',
     matchManagers: ['npm'],
-    matchPackageNames: ['jest', 'puppeteer', 'tsx'],
+    matchPackageNames: ['@vitest/coverage-istanbul', 'puppeteer', 'tsx', 'vitest'],
     matchUpdateTypes: ['patch', 'minor'],
     groupName: 'native lockfile packages',
     dependencyDashboardApproval: true,
