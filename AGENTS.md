@@ -23,14 +23,14 @@ npm run test:ci          # Run tests with coverage (CI mode)
 
 # Code Quality
 npm run verify           # Run CI checks (including ClaudeLint) and compile the build
-npm run lint             # Run ESLint
+npm run lint             # Run Oxlint
 npm run lint:fix         # Auto-fix lint issues
-npm run format           # Format code with Prettier
+npm run format           # Format code with Oxfmt
 npm run format:check     # Check formatting without changes
 npm run typecheck        # Type check the app and tests without emitting
 ```
 
-The `typescript7` package is TypeScript 7, which builds and type checks the project. `typescript` stays on 6 for typescript-eslint, so use the npm scripts to compile.
+TypeScript 7 builds and type checks the project. Oxlint lints it and Oxfmt formats it.
 
 ## Project Structure
 

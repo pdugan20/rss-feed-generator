@@ -259,7 +259,7 @@ function expectActiveRenovateOwnershipPolicy(config: RenovateConfig): void {
       matchDepTypes: ['devDependencies'],
       matchCurrentVersion: '/^[1-9]\\d*\\.\\d+\\.\\d+$/',
       matchUpdateTypes: ['patch', 'minor'],
-      matchPackageNames: ['!claude-code-lint', '!prettier', '!yaml'],
+      matchPackageNames: ['!claude-code-lint', '!oxfmt', '!yaml'],
       groupName: 'development dependencies',
       minimumReleaseAge: '7 days',
       dependencyDashboardApproval: false,
@@ -426,7 +426,7 @@ describe('repository automation policy', () => {
     expect(updates.every((update) => update.ignore === undefined)).toBe(true);
   });
 
-  it('isolates Prettier updates from the general development dependency group', () => {
+  it('isolates Oxfmt updates from the general development dependency group', () => {
     const config = parse(read(dependabotConfig)) as {
       updates?: Array<{
         'package-ecosystem'?: string;
@@ -445,13 +445,13 @@ describe('repository automation policy', () => {
       (update) => update['package-ecosystem'] === 'npm'
     )?.groups;
 
-    expect(npmGroups?.prettier).toEqual({
+    expect(npmGroups?.oxfmt).toEqual({
       'dependency-type': 'development',
-      patterns: ['prettier'],
+      patterns: ['oxfmt'],
       'update-types': ['minor', 'patch'],
     });
-    expect(npmGroups?.['dev-dependencies']?.['exclude-patterns']).toEqual(['prettier']);
-    expect(Object.keys(npmGroups ?? {}).indexOf('prettier')).toBeLessThan(
+    expect(npmGroups?.['dev-dependencies']?.['exclude-patterns']).toEqual(['oxfmt']);
+    expect(Object.keys(npmGroups ?? {}).indexOf('oxfmt')).toBeLessThan(
       Object.keys(npmGroups ?? {}).indexOf('dev-dependencies')
     );
   });
@@ -535,6 +535,6 @@ describe('repository automation policy', () => {
 
     expect(manifest.devDependencies?.['claude-code-lint']).toBe('0.7.0');
     expect(() => validateExactSemver(manifest.devDependencies?.yaml)).not.toThrow();
-    expect(() => validateExactSemver(manifest.devDependencies?.prettier)).not.toThrow();
+    expect(() => validateExactSemver(manifest.devDependencies?.oxfmt)).not.toThrow();
   });
 });

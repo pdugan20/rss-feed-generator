@@ -25,15 +25,15 @@ updates:
     reviewers:
       - 'pdugan20'
     groups:
-      prettier:
+      oxfmt:
         dependency-type: 'development'
-        patterns: ['prettier']
+        patterns: ['oxfmt']
         update-types:
           - 'minor'
           - 'patch'
       dev-dependencies:
         dependency-type: 'development'
-        exclude-patterns: ['prettier']
+        exclude-patterns: ['oxfmt']
         update-types:
           - 'minor'
           - 'patch'

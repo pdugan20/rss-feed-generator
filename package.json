@@ -4,17 +4,17 @@
   "description": "Secure, whitelisted RSS feed generator with pluggable per-site extractors",
   "main": "dist/server.js",
   "scripts": {
-    "build": "node node_modules/typescript7/bin/tsc",
+    "build": "tsc",
     "start": "node dist/server.js",
     "dev": "tsx watch server.ts",
-    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit && node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "test:ci": "vitest run --coverage",
     "test:automation-policy": "vitest run __tests__/automation-policy.test.ts",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:ci && npm run test:browser && claudelint check-all --format github --no-cache",
     "prepare": "husky",
     "test:browser": "npm run build && node dist/scripts/verify-browser-boundary.js"
@@ -36,32 +36,25 @@
     "puppeteer": "^25.16.0"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@types/node": "^24.13.3",
-    "@typescript-eslint/eslint-plugin": "^8.65.0",
-    "@typescript-eslint/parser": "^8.54.0",
     "@vitest/coverage-istanbul": "^5.1.2",
     "claude-code-lint": "0.7.0",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.6",
     "husky": "^9.1.7",
-    "jiti": "^2.7.0",
     "lint-staged": "^16.4.0",
-    "prettier": "3.9.6",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "tsx": "^4.23.1",
-    "typescript": "^6.0.3",
-    "typescript7": "npm:typescript@^7.1.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "yaml": "2.9.0"
   },
   "lint-staged": {
-    "*.{js,ts}": [
-      "eslint --fix",
-      "prettier --write"
+    "*.{js,ts,mts}": [
+      "oxlint --fix",
+      "oxfmt --no-error-on-unmatched-pattern"
     ],
-    "*.{json,md}": [
-      "prettier --write"
+    "*.{json,md,yml}": [
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
   },
   "overrides": {

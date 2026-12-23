@@ -62,7 +62,7 @@ Set `type: 'api'` in the `lib/feeds.ts` entry. Optional `cacheTtlMs` and `maxIte
 ```bash
 npm run dev           # Start dev server with tsx watch
 npm test              # Run test suite
-npm run lint          # Run ESLint
+npm run lint          # Run Oxlint
 npm run typecheck     # Type check without emitting
 npm run test:browser  # Compile and exercise owned, offline Chromium fixtures
 ```
