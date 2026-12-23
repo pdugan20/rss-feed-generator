@@ -17,3 +17,6 @@ enabled = true
 # Local skill groups. A machine without them ignores these.
 [plugins."every-project@skill-groups"]
 enabled = true
+
+[plugins."railway@claude-plugins-official"]
+enabled = true
