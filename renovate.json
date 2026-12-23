@@ -53,7 +53,7 @@
       "matchDepTypes": ["devDependencies"],
       "matchCurrentVersion": "/^[1-9]\\d*\\.\\d+\\.\\d+$/",
       "matchUpdateTypes": ["patch", "minor"],
-      "matchPackageNames": ["!claude-code-lint", "!prettier", "!yaml"],
+      "matchPackageNames": ["!claude-code-lint", "!oxfmt", "!yaml"],
       "groupName": "development dependencies",
       "minimumReleaseAge": "7 days",
       "dependencyDashboardApproval": false,
@@ -63,7 +63,7 @@
       "description": "Exact automation-policy tools require exception handling",
       "matchManagers": ["npm"],
       "matchDepTypes": ["devDependencies"],
-      "matchPackageNames": ["claude-code-lint", "prettier", "yaml"],
+      "matchPackageNames": ["claude-code-lint", "oxfmt", "yaml"],
       "dependencyDashboardApproval": true,
       "automerge": false
     },
