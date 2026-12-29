@@ -1,11 +1,11 @@
 {
   "skills": {
     "use-railway": {
-      "computedHash": "603d0467286edc8c792c1a65b9c7ddaa215c67246802d04fb37dbac58b368a7a",
+      "commit": "a4064f24f16d856f74d4183abacb876533776c82",
+      "computedHash": "579892d53c5f6b4832f656eeae0d1f9217ae1210813c6007fe0a9af98cba1fb5",
       "skillPath": "plugins/railway/skills/use-railway/SKILL.md",
       "source": "railwayapp/railway-skills",
-      "sourceType": "github",
-      "commit": "29b37e471cfd9530de411d79b3b2d1e28d955d05"
+      "sourceType": "github"
     }
   },
   "version": 2
