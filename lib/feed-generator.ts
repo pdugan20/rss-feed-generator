@@ -24,6 +24,7 @@ class FeedGenerator {
       id: sourceUrl,
       link: sourceUrl,
       language: 'en',
+      ttl: Math.round(feedTtlMs(sourceUrl) / 60000),
       image: this.findFavicon(feedArticles),
       copyright: `${new Date().getFullYear()} ${siteName}`,
       updated: new Date(),
@@ -96,7 +97,7 @@ class FeedGenerator {
 
     let rss = feed.rss2();
 
-    // Add namespace declarations and TTL
+    // Add namespace declarations
     const namespaces: string[] = [];
     if (hasReadingTime) {
       namespaces.push('xmlns:cn="https://claudenotes.co/rss-extensions"');
@@ -107,10 +108,6 @@ class FeedGenerator {
     if (namespaces.length > 0) {
       rss = rss.replace('version="2.0"', `version="2.0" ${namespaces.join(' ')}`);
     }
-
-    // Add <ttl> to RSS (minutes between polls)
-    const ttlMinutes = Math.round(feedTtlMs(sourceUrl) / 60000);
-    rss = rss.replace('</generator>', `</generator>\n        <ttl>${ttlMinutes}</ttl>`);
 
     let json = feed.json1();
     if (hasReadingTime) {
@@ -125,9 +122,15 @@ class FeedGenerator {
       json = JSON.stringify(parsed, null, 4);
     }
 
+    // Feed 6 parses Atom IDs as URLs. Keep opaque AP and HN IDs in RSS and JSON.
+    const atom = new Feed(feed.options);
+    for (const item of feed.items) {
+      atom.addItem(item.id && !URL.canParse(item.id) ? { ...item, id: item.link } : item);
+    }
+
     return {
       rss,
-      atom: feed.atom1(),
+      atom: atom.atom1(),
       json,
     };
   }
