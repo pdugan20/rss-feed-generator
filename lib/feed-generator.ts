@@ -1,5 +1,5 @@
 import type { Article, FeedFormat, GeneratedFeeds } from './types';
-import { getFeedConfig } from './feeds';
+import { getFeedConfig, feedTtlMs } from './feeds';
 
 class FeedGenerator {
   async generateFeeds(
@@ -109,7 +109,7 @@ class FeedGenerator {
     }
 
     // Add <ttl> to RSS (minutes between polls)
-    const ttlMinutes = config?.cacheTtlMs ? Math.round(config.cacheTtlMs / 60000) : 1440;
+    const ttlMinutes = Math.round(feedTtlMs(sourceUrl) / 60000);
     rss = rss.replace('</generator>', `</generator>\n        <ttl>${ttlMinutes}</ttl>`);
 
     let json = feed.json1();

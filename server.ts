@@ -5,7 +5,7 @@ import cors from '@fastify/cors';
 import feedGenerator from './lib/feed-generator';
 import cache from './lib/cache';
 import feedStore from './lib/feed-store';
-import { feedUrls, feeds, getFeedConfig } from './lib/feeds';
+import { feedUrls, feeds, feedTtlMs } from './lib/feeds';
 import articleStore from './lib/article-store';
 import { feedHealth, isHealthy } from './lib/feed-health';
 import { NoArticlesError, refreshFeed } from './lib/feed-refresh';
@@ -114,7 +114,7 @@ function buildApp(opts: BuildAppOptions = {}): FastifyInstance {
   fastify.get('/status', async (_request: FastifyRequest, _reply: FastifyReply) => {
     const feedStatus = feeds.map((feed) => {
       const cacheKey = `feed:${feed.url}`;
-      const memoryCached = !!cache.get(cacheKey);
+      const memoryCached = !!cache.get(cacheKey) && (cache.getTtl(cacheKey) ?? 0) > Date.now();
       const diskMeta = feedStore.getMetadata(feed.url);
       const diskCached = diskMeta !== null;
       const diskStale = diskCached ? feedStore.isStale(feed.url) : null;
@@ -193,12 +193,12 @@ function buildApp(opts: BuildAppOptions = {}): FastifyInstance {
         cache.del(`feed:${url}`);
 
         try {
-          const { articleCount } = await refreshFeed(url);
+          const { articleCount, expiresAt } = await refreshFeed(url);
           return {
             status: 'success',
             message: `Feed refreshed: ${url}`,
             articles_count: articleCount,
-            cached_until: new Date(Date.now() + 86400000).toISOString(),
+            cached_until: new Date(expiresAt).toISOString(),
           };
         } catch (error) {
           if (!(error instanceof NoArticlesError)) throw error;
@@ -210,14 +210,22 @@ function buildApp(opts: BuildAppOptions = {}): FastifyInstance {
           url: string;
           status: string;
           articles_count?: number;
+          cached_until?: string;
           message?: string;
         }[] = [];
 
+        let firstExpiry = Infinity;
         for (const feedUrl of ALLOWED_FEEDS) {
           try {
             cache.del(`feed:${feedUrl}`);
-            const { articleCount } = await refreshFeed(feedUrl);
-            results.push({ url: feedUrl, status: 'success', articles_count: articleCount });
+            const { articleCount, expiresAt } = await refreshFeed(feedUrl);
+            firstExpiry = Math.min(firstExpiry, expiresAt);
+            results.push({
+              url: feedUrl,
+              status: 'success',
+              articles_count: articleCount,
+              cached_until: new Date(expiresAt).toISOString(),
+            });
           } catch (error) {
             results.push({
               url: feedUrl,
@@ -231,7 +239,7 @@ function buildApp(opts: BuildAppOptions = {}): FastifyInstance {
           status: 'success',
           message: 'All feeds refreshed',
           results,
-          cached_until: new Date(Date.now() + 86400000).toISOString(),
+          cached_until: Number.isFinite(firstExpiry) ? new Date(firstExpiry).toISOString() : null,
         };
       }
     } catch (error) {
@@ -271,13 +279,12 @@ function buildApp(opts: BuildAppOptions = {}): FastifyInstance {
       }
 
       try {
-        const config = getFeedConfig(url);
-        const cacheTtlMs = config?.cacheTtlMs;
-        const cacheMaxAgeSec = cacheTtlMs ? Math.round(cacheTtlMs / 1000) : 86400;
         const cacheKey = `feed:${url}`;
 
         // Helper: set caching headers and handle conditional requests
-        const sendFeed = (content: string, cacheSource: string) => {
+        const sendFeed = (content: string, cacheSource: string, expiresAt = 0) => {
+          const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+          reply.header('Cache-Control', `public, max-age=${Math.min(remaining, 300)}`);
           const etag = generateETag(content);
           const clientETag = request.headers['if-none-match'];
           if (clientETag === etag) {
@@ -288,22 +295,24 @@ function buildApp(opts: BuildAppOptions = {}): FastifyInstance {
           reply.header('X-Cache', cacheSource);
           reply.header('ETag', etag);
           reply.header('Last-Modified', new Date().toUTCString());
-          reply.header('Cache-Control', `public, max-age=${Math.min(cacheMaxAgeSec, 300)}`);
           return reply.send(content);
         };
 
         const cached = cache.get<GeneratedFeeds>(cacheKey);
-        if (cached) {
+        const memoryExpiry = cache.getTtl(cacheKey) ?? 0;
+        if (cached && memoryExpiry > Date.now()) {
           fastify.log.info(`Serving memory-cached feed for ${url} (${format})`);
-          return sendFeed(cached[format], 'HIT');
+          return sendFeed(cached[format], 'HIT', memoryExpiry);
         }
 
         // Check disk cache with per-feed TTL
         const diskEntry = feedStore.get(url);
-        if (diskEntry && !feedStore.isStale(url, cacheTtlMs)) {
+        const diskExpiry = diskEntry ? Date.parse(diskEntry.cachedAt) + feedTtlMs(url) : 0;
+        const remainingMs = diskExpiry - Date.now();
+        if (diskEntry && remainingMs > 0) {
           fastify.log.info(`Serving disk-cached feed for ${url} (${format})`);
-          cache.set(cacheKey, diskEntry.feeds);
-          return sendFeed(diskEntry.feeds[format], 'DISK');
+          cache.set(cacheKey, diskEntry.feeds, remainingMs / 1000);
+          return sendFeed(diskEntry.feeds[format], 'DISK', diskExpiry);
         }
 
         // A recent refresh already failed: keep serving the last good copy.
@@ -318,8 +327,8 @@ function buildApp(opts: BuildAppOptions = {}): FastifyInstance {
 
         fastify.log.info(`Fetching ${url}`);
         try {
-          const { feeds: generatedFeeds } = await refreshFeed(url);
-          return sendFeed(generatedFeeds[format], 'MISS');
+          const { feeds: generatedFeeds, expiresAt } = await refreshFeed(url);
+          return sendFeed(generatedFeeds[format], 'MISS', expiresAt);
         } catch (error) {
           if (diskEntry) {
             fastify.log.warn(`Refresh failed for ${url}; serving last good copy`);

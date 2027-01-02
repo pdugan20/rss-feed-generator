@@ -1,7 +1,8 @@
 import NodeCache from 'node-cache';
+import { DEFAULT_CACHE_TTL_MS } from './feeds';
 
 const cache = new NodeCache({
-  stdTTL: 86400, // 24 hours in seconds
+  stdTTL: DEFAULT_CACHE_TTL_MS / 1000,
   checkperiod: 3600, // Check for expired keys every hour
   useClones: false,
   maxKeys: 100,

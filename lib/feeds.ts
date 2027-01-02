@@ -1,5 +1,11 @@
 import { FeedConfig } from './types';
 
+export const DEFAULT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+export function feedTtlMs(url: string): number {
+  return getFeedConfig(url)?.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
+}
+
 const feeds: FeedConfig[] = [
   {
     url: 'https://www.seattletimes.com/sports/washington-huskies-football/',
