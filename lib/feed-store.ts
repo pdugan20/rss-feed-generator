@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { GeneratedFeeds } from './types';
-import { getLabel } from './feeds';
+import { getLabel, feedTtlMs } from './feeds';
 
 interface FeedCacheEntry {
   feeds: GeneratedFeeds;
@@ -12,7 +12,6 @@ interface FeedCacheEntry {
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const FEEDS_DIR = path.join(DATA_DIR, 'feeds');
-const DEFAULT_MAX_AGE_MS = 86400000; // 24 hours
 
 class FeedStore {
   get(url: string): FeedCacheEntry | null {
@@ -36,7 +35,12 @@ class FeedStore {
     }
   }
 
-  set(url: string, feeds: GeneratedFeeds, articleCount: number): void {
+  set(
+    url: string,
+    feeds: GeneratedFeeds,
+    articleCount: number,
+    cachedAt = new Date().toISOString()
+  ): void {
     const filePath = this.getFilePath(url);
     if (!filePath) return;
 
@@ -44,7 +48,7 @@ class FeedStore {
       feeds,
       sourceUrl: url,
       articleCount,
-      cachedAt: new Date().toISOString(),
+      cachedAt,
     };
 
     if (!fs.existsSync(FEEDS_DIR)) {
@@ -62,7 +66,7 @@ class FeedStore {
     return fs.existsSync(filePath);
   }
 
-  isStale(url: string, maxAgeMs: number = DEFAULT_MAX_AGE_MS): boolean {
+  isStale(url: string, maxAgeMs: number = feedTtlMs(url)): boolean {
     const entry = this.get(url);
     if (!entry) return true;
 

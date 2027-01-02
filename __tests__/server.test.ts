@@ -55,6 +55,8 @@ beforeAll(() => {
 beforeEach(async () => {
   vi.clearAllMocks();
   releaseRefreshLock();
+  const getTtl: (key: string) => number | undefined = cache.getTtl;
+  vi.mocked(getTtl).mockReturnValue(Date.now() + 60000);
   mockedCache.get.mockReturnValue(undefined);
   mockedFeedHealth.get.mockReturnValue(null);
   mockedFeedGenerator.getContentType.mockImplementation((format) => {
