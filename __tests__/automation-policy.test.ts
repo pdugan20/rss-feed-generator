@@ -533,7 +533,7 @@ describe('repository automation policy', () => {
       devDependencies?: Record<string, string>;
     };
 
-    expect(manifest.devDependencies?.['claude-code-lint']).toBe('0.7.0');
+    expect(manifest.devDependencies?.['claude-code-lint']).toBe('1.1.2');
     expect(() => validateExactSemver(manifest.devDependencies?.yaml)).not.toThrow();
     expect(() => validateExactSemver(manifest.devDependencies?.oxfmt)).not.toThrow();
   });

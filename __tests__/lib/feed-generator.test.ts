@@ -1,115 +1,6 @@
 import feedGenerator from '../../lib/feed-generator';
+import { feeds } from '../../lib/feeds';
 import type { Article } from '../../lib/types';
-
-// Mock the ESM-only feed package
-vi.mock('feed', () => {
-  class MockFeed {
-    options: Record<string, unknown>;
-    items: Record<string, unknown>[];
-
-    constructor(options: Record<string, unknown>) {
-      this.options = options;
-      this.items = [];
-    }
-
-    addItem(item: Record<string, unknown>) {
-      this.items.push(item);
-    }
-
-    rss2() {
-      const items = this.items
-        .map((item) => {
-          let xml =
-            `<item><title><![CDATA[${item.title}]]></title>` +
-            `<link>${item.link}</link>` +
-            `<guid isPermaLink="false">${item.id}</guid>` +
-            `<description><![CDATA[${item.description}]]></description>`;
-          if (item.image) xml += `<enclosure url="${item.image}" length="0" type="image/jpg"/>`;
-          if (Array.isArray(item.category)) {
-            for (const cat of item.category as { name: string }[]) {
-              xml += `<category>${cat.name}</category>`;
-            }
-          }
-          if (Array.isArray(item.extensions)) {
-            for (const ext of item.extensions as {
-              name: string;
-              objects: Record<string, unknown>;
-            }[]) {
-              xml += `<${ext.name}>${(ext.objects as { _text: string })._text}</${ext.name}>`;
-            }
-          }
-          xml += `</item>`;
-          return xml;
-        })
-        .join('\n');
-      return (
-        `<?xml version="1.0" encoding="utf-8"?>` +
-        `<rss version="2.0"><channel>` +
-        `<title>${this.options.title}</title>` +
-        `<link>${this.options.link}</link>` +
-        `<language>${this.options.language}</language>` +
-        items +
-        `</channel></rss>`
-      );
-    }
-
-    atom1() {
-      const entries = this.items
-        .map(
-          (item) =>
-            `<entry><title type="html"><![CDATA[${item.title}]]></title>` +
-            `<id>${item.id}</id>` +
-            `<link href="${item.link}"/>` +
-            `<summary type="html"><![CDATA[${item.description}]]></summary>` +
-            `</entry>`
-        )
-        .join('\n');
-      const links = this.options.feedLinks as Record<string, string>;
-      return (
-        `<?xml version="1.0" encoding="utf-8"?>` +
-        `<feed xmlns="http://www.w3.org/2005/Atom">` +
-        `<title>${this.options.title}</title>` +
-        (links?.atom ? `<link rel="self" href="${links.atom}" type="application/atom+xml"/>` : '') +
-        entries +
-        `</feed>`
-      );
-    }
-
-    json1() {
-      const links = this.options.feedLinks as Record<string, string>;
-      return JSON.stringify({
-        version: 'https://jsonfeed.org/version/1',
-        title: this.options.title,
-        feed_url: links?.json,
-        items: this.items.map((item) => {
-          const jsonItem: Record<string, unknown> = {
-            id: item.id,
-            title: item.title,
-            url: item.link,
-            content_html: item.description,
-            image: item.image || undefined,
-            date_modified: (item.date as Date)?.toISOString(),
-            ...(item.published ? { date_published: (item.published as Date).toISOString() } : {}),
-          };
-          if (Array.isArray(item.category)) {
-            jsonItem.tags = (item.category as { name: string }[]).map((c) => c.name);
-          }
-          if (Array.isArray(item.extensions)) {
-            for (const ext of item.extensions as {
-              name: string;
-              objects: Record<string, unknown>;
-            }[]) {
-              jsonItem[ext.name] = ext.objects;
-            }
-          }
-          return jsonItem;
-        }),
-      });
-    }
-  }
-
-  return { Feed: MockFeed };
-});
 
 const MARINERS_URL = 'https://www.seattletimes.com/sports/mariners/';
 
@@ -134,6 +25,24 @@ const mockArticles: Article[] = [
 
 describe('FeedGenerator', () => {
   describe('generateFeeds', () => {
+    test.each([
+      ['ap-mariners-photos', 'ap-photo-123', 120],
+      ['hackernews-top', 'hn-123', 360],
+    ] as const)(
+      'keeps %s identifiers and poll interval across formats',
+      async (label, guid, minutes) => {
+        const source = feeds.find((feed) => feed.label === label)!;
+        const article = { ...mockArticles[0], guid, imageWidth: 512, imageHeight: 341 };
+        const result = await feedGenerator.generateFeeds(source.url, [article], 'Example');
+        expect(result.rss).toContain(`<guid isPermaLink="false">${guid}</guid>`);
+        expect(result.rss.match(/<ttl>.*?<\/ttl>/g)).toEqual([`<ttl>${minutes}</ttl>`]);
+        expect(result.rss).toContain('xmlns:media="http://search.yahoo.com/mrss/"');
+        expect(result.rss).toContain('<media:content');
+        expect(JSON.parse(result.json).items[0].id).toBe(guid);
+        expect(result.atom).toContain(`<id>${article.link}</id>`);
+      }
+    );
+
     test('returns all three feed formats', async () => {
       const result = await feedGenerator.generateFeeds(MARINERS_URL, mockArticles, 'Mariners News');
       expect(result).toHaveProperty('rss');
